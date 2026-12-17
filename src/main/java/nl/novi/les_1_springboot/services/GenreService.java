@@ -1,64 +1,75 @@
 package nl.novi.les_1_springboot.services;
 
+import nl.novi.les_1_springboot.dto.GenreRequestDto;
+import nl.novi.les_1_springboot.dto.GenreResponseDto;
+import nl.novi.les_1_springboot.entities.AlbumEntity;
 import nl.novi.les_1_springboot.entities.GenreEntity;
-import nl.novi.les_1_springboot.entities.PublisherEntity;
+import nl.novi.les_1_springboot.exception.ResourceNotFoundException;
+import nl.novi.les_1_springboot.mappers.GenreMapper;
+import nl.novi.les_1_springboot.repositories.AlbumRepository;
 import nl.novi.les_1_springboot.repositories.GenreRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class GenreService {
 
     public final GenreRepository genreRepository;
+    public final AlbumRepository albumRepository;
+    public final GenreMapper genreMapper;
 
-    public Optional<GenreEntity> getGenreById(Long id) {
-        if (genreRepository.findById(id).isPresent()){
-            return genreRepository.findById(id);
-        }
-        else{
-            return null;
-        }
-    };
+    public GenreService(GenreRepository genreRepository, AlbumRepository albumRepository, GenreMapper genreMapper) {
+        this.genreRepository = genreRepository;
+        this.albumRepository = albumRepository;
+        this.genreMapper = genreMapper;
+    }
 
-    public List<GenreEntity> findAllGenres(){
-        return genreRepository.findAll();
-    };
+    public GenreResponseDto getGenreById(Long id) {
+        GenreEntity genre = genreRepository.findById(id).orElseThrow(
+                () -> new ResourceNotFoundException("Genre " + id + " not found"));
 
-    public Optional<GenreEntity> findGenreById(Long id){
-        if (getGenreById(id).isPresent()) {
-            return genreRepository.findById(id);
-        }
-        else {
-            return null;
-        }
-    };
+        return genreMapper.toDto(genre);
+    }
 
-    public GenreEntity createGenre(GenreEntity input){
-        return genreRepository.save(input);
-    };
+    public List<GenreResponseDto> getAllGenres(){
+        List<GenreEntity> courses = this.genreRepository.findAll();
 
-    public GenreEntity updateGenre(Long id, GenreEntity input){
-        Optional<GenreEntity> gen = genreRepository.findById(id);
-        if (gen.isEmpty()){
-            return null;
-        }
-        GenreEntity ge = gen.get();
+        return courses
+                .stream()
+                .map(genreMapper::toDto)
+                .toList();
+    }
 
-        ge.setName(input.getName());
-        ge.setDescription(input.getDescription());
+    public GenreResponseDto createGenre(GenreRequestDto genreInput){
+        GenreEntity genre = genreMapper.toEntity(genreInput);
 
-        return genreRepository.save(ge);
-    };
+        return genreMapper.toDto(genreRepository.save(genre));
+    }
+
+    public GenreResponseDto updateGenre(Long id, GenreRequestDto input){
+        GenreEntity genre = genreRepository.findById(id).orElseThrow(
+                () -> new ResourceNotFoundException("Genre " + id + " not found"));
+
+        genre.setName(input.getName());
+        genre.setDescription(input.getDescription());
+
+        genreRepository.save(genre);
+
+        return genreMapper.toDto(genre);
+    }
 
     public void deleteGenre(Long id){
-        if (getGenreById(id).isPresent()){
+        Optional<GenreEntity> optionalGenre = genreRepository.findById(id);
+        if (optionalGenre.isPresent()){
+            List<AlbumEntity> albumsToDelete = albumRepository.findByGenre_Id(id);
+            for(AlbumEntity album : albumsToDelete){
+                album.setGenre(null);
+                albumRepository.save(album);
+            }
             genreRepository.deleteById(id);
         }
-    };
-
-    GenreService(GenreRepository genreRepository) {
-        this.genreRepository = genreRepository;
     }
 }

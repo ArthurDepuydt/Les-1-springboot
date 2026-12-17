@@ -1,13 +1,15 @@
 package nl.novi.les_1_springboot.controllers;
 
 
-import nl.novi.les_1_springboot.entities.PublisherEntity;
+import nl.novi.les_1_springboot.dto.PublisherRequestDto;
+import nl.novi.les_1_springboot.dto.PublisherResponseDto;
 import nl.novi.les_1_springboot.services.PublisherService;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/publishers")
@@ -20,31 +22,36 @@ public class PublisherController {
     }
 
     @GetMapping("")
-    public List<PublisherEntity> getAllPublishers(){
-        return publisherService.findAllPublishers();
+    public ResponseEntity<List<PublisherResponseDto>> getAllPublishers(){
+        return ResponseEntity.ok(publisherService.getAllPublishers());
     }
 
     @GetMapping("/{id}")
-    public Optional<PublisherEntity> getPublisherById(@PathVariable Long id){
-        Optional<PublisherEntity> p = publisherService.findPublisherById(id);
-        return p;
+    public ResponseEntity<PublisherResponseDto> getPublisherById(@PathVariable Long id){
+        PublisherResponseDto p = publisherService.getPublisherById(id);
+        return ResponseEntity.ok(p);
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public PublisherEntity createPublisher(@RequestBody PublisherEntity pe){
-        return publisherService.createPublisher(pe);
+    public ResponseEntity<PublisherResponseDto> createPublisher(@RequestBody PublisherRequestDto pe){
+        PublisherResponseDto createdPublisher = publisherService.createPublisher(pe);
+
+        URI uri = URI.create(ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/" + createdPublisher.getId()).toUriString());
+
+        return ResponseEntity.created(uri).body(createdPublisher);
     }
 
     @PutMapping("/{id}")
-    public PublisherEntity updatePublisher(@PathVariable Long id, @RequestBody PublisherEntity pe){
-        return publisherService.updatePublisher(id, pe);
+    public ResponseEntity<PublisherResponseDto> updatePublisher(@PathVariable Long id, @RequestBody PublisherRequestDto pe){
+        return ResponseEntity.ok(publisherService.updatePublisher(id, pe));
     }
 
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deletePublisher(@PathVariable Long id){
+    public ResponseEntity<?> deletePublisher(@PathVariable Long id){
         publisherService.deletePublisher(id);
+        return ResponseEntity.noContent().build();
     }
 
 }

@@ -1,12 +1,14 @@
 package nl.novi.les_1_springboot.controllers;
 
-import nl.novi.les_1_springboot.entities.GenreEntity;
-import org.springframework.http.HttpStatus;
+import nl.novi.les_1_springboot.dto.GenreRequestDto;
+import nl.novi.les_1_springboot.dto.GenreResponseDto;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import nl.novi.les_1_springboot.services.GenreService;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/genres")
@@ -19,33 +21,39 @@ public class GenreController {
     }
 
     @GetMapping("")
-    public List<GenreEntity> getAllGenres() {
-        return genreService.findAllGenres();
+    public ResponseEntity<List<GenreResponseDto>> getAllGenres() {
+        return ResponseEntity.ok(genreService.getAllGenres());
     }
 
     @GetMapping("/{id}")
-    public Optional<GenreEntity> getGenreById(@PathVariable Long id) {
-        Optional<GenreEntity> g = genreService.findGenreById(id);
-        return g;
+    public ResponseEntity<GenreResponseDto> getGenreById(@PathVariable Long id) {
+        GenreResponseDto g = genreService.getGenreById(id);
+        return ResponseEntity.ok(g);
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public GenreEntity createGenre(@RequestBody GenreEntity g){
-        GenreEntity createdGenre = genreService.createGenre(g);
-        return createdGenre;
+    public ResponseEntity<GenreResponseDto> createGenre(@RequestBody GenreRequestDto g){
+        GenreResponseDto createdGenre = genreService.createGenre(g);
+
+        URI uri = URI.create(ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/" + createdGenre.getId()).toUriString());
+
+        return ResponseEntity.created(uri).body(createdGenre);
     }
 
     @PutMapping("/{id}")
-    public GenreEntity updateGenre(@PathVariable Long id, @RequestBody GenreEntity g){
-        GenreEntity updatedGenre = genreService.updateGenre(id, g);
-        return updatedGenre;
+    public ResponseEntity<GenreResponseDto> updateGenre(@PathVariable Long id, @RequestBody GenreRequestDto g){
+        GenreResponseDto updatedGenre = genreService.updateGenre(id, g);
+        return ResponseEntity.ok(updatedGenre);
     }
 
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deteleGenre(@PathVariable Long id){
+    public ResponseEntity<?> deteleGenre(@PathVariable Long id){
+
         genreService.deleteGenre(id);
+
+        return ResponseEntity.noContent().build();
     }
 
 }
